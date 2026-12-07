@@ -60,6 +60,8 @@ const COOLDOWN = 12; // bars to stay flat after the guard fires (3h).
 const MIN_HOLD = 4; // bars before a stop may exit a fresh position (1h).
 const PROBE_STEP = 250; // if still no trade by here, buy a small probe.
 const PROBE_PCT = 20; // probe size: the 20% minimum trade.
+const PROBE_MOM_THR = 0.005; // early probe needs real momentum (+0.5%).
+const PROBE_LATE_STEP = 270; // after here, any positive momentum qualifies.
 const WARMUP = Math.max(MOM_N, N_BREAK) + 1; // closes needed before deciding.
 
 // ---------------------------------------------------------------------------
@@ -286,7 +288,10 @@ class BreakoutRider {
 
     // 7. Late-window probe: never finish with zero filled trades, or the
     //    entry ranks below every trader and takes no prize. A small position
-    //    in the strongest asset costs little if the window stays flat.
+    //    in the strongest asset costs little if the window stays flat. The probe
+    //    is two-stage: from step 250 it needs real momentum (+0.5%), so it does
+    //    not pay fees to buy into dead-flat chop; from step 270 any positive
+    //    momentum qualifies, so the no-zero-trade guarantee still holds.
     if (this.tradesMade === 0 && step >= PROBE_STEP) {
       let best: Asset = ASSETS[0];
       let bestMom = -Infinity;
@@ -297,7 +302,7 @@ class BreakoutRider {
           best = b;
         }
       }
-      if (asset === best && bestMom > 0) {
+      if (asset === best && bestMom > 0 && (step >= PROBE_LATE_STEP || bestMom >= PROBE_MOM_THR)) {
         const pct = Math.min(PROBE_PCT, this.affordPct(equity));
         if (pct >= 20) {
           this.recordBuy(asset, equity, pct);

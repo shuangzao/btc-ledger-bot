@@ -33,7 +33,9 @@ surge, and a hard floor under losses.
 - **Late-window probe.** If no trade has filled by step 250, buy 20% of the
   strongest-momentum asset. An entry with no filled trade ranks below every
   trader and takes no prize, so this insurance is worth its small cost in a
-  flat window.
+  flat window. Two-stage: from step 250 the probe needs real momentum
+  (+0.5% over 48 bars), so it does not pay fees to buy into dead-flat chop;
+  from step 270 any positive momentum qualifies, so the guarantee still holds.
 
 ## What it does not do
 
